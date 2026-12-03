@@ -1,8 +1,9 @@
+# yamllint disable rule:document-start
 # https://docs.github.com/actions
 
 name: Auto-merge
 
-on: pull_request_target
+on: pull_request
 
 permissions:
   pull-requests: write
@@ -12,23 +13,21 @@ jobs:
   dependabot:
     name: Dependabot
     runs-on: ubuntu-latest
-    if: ${{ github.actor == 'dependabot[bot]' }}
+    if: ${{ github.actor == 'dependabot[bot]' && github.event.pull_request.user.login == 'dependabot[bot]' }}
     steps:
-      - name: Dependabot metadata
+      - name: Fetch metadata
         id: dependabot-metadata
         uses: dependabot/fetch-metadata@v3.1.0
-        with:
-          github-token: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Approve a PR
+      - name: Approve pull request
         if: steps.dependabot-metadata.outputs.update-type != 'version-update:semver-major'
         run: gh pr review --approve "$PR_URL"
         env:
           PR_URL: ${{ github.event.pull_request.html_url }}
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ github.token }}
 
-      - name: Enable auto-merge for Dependabot PRs
+      - name: Enable auto-merge
         run: gh pr merge --auto --rebase "$PR_URL"
         env:
           PR_URL: ${{ github.event.pull_request.html_url }}
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ github.token }}
